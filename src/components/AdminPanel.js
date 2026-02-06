@@ -61,7 +61,7 @@ const AdminPanel = () => {
       console.error("Error fetching users:", err);
     }
     setLoading(false);
-  }, []);
+  }, [setUsers, setLoading]);
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
@@ -74,7 +74,7 @@ const AdminPanel = () => {
       console.error("Error fetching events:", err);
     }
     setLoading(false);
-  }, []);
+  }, [setEvents, setLoading]);
 
   const fetchMessages = useCallback(async () => {
     try {
@@ -86,7 +86,7 @@ const AdminPanel = () => {
     } catch (err) {
       console.error("Error fetching messages:", err);
     }
-  }, []);
+  }, [setMessages]);
 
   const fetchDashboard = useCallback(async () => {
     if (!currentUser) return;
@@ -100,7 +100,7 @@ const AdminPanel = () => {
     } catch (err) {
       console.error("Error fetching dashboard:", err);
     }
-  }, [currentUser]);
+  }, [currentUser, setDashboardEvents]);
 
   useEffect(() => {
     if (currentUser?.isAdmin) {

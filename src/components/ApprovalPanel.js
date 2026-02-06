@@ -118,6 +118,7 @@ function HeadApprovalPanel() {
     fetchDashboardEvents();
     fetchReplies();
   }, [
+    currentUser,
     fetchPendingEvents,
     fetchSubmittedEvents,
     fetchDashboardEvents,
