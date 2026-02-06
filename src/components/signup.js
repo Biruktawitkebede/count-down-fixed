@@ -413,13 +413,7 @@ const Signup = () => {
           </p>
         </div>
 
-        <div className="signup-footer">
-          <p>
-            By creating an account, you agree to our{" "}
-            <a href="#">Terms of Service</a> and{" "}
-            <a href="#">Privacy Policy</a>
-          </p>
-        </div>
+        
       </div>
 
       <div className="signup-background">

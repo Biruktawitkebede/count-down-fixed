@@ -22,7 +22,7 @@ const Contact = () => {
         email: currentUser.email || prev.email
       }));
     }
-  }, [currentUser]);
+  }, [currentUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });

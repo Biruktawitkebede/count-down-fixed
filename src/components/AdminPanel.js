@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Users,
   CalendarDays,
@@ -51,18 +51,8 @@ const AdminPanel = () => {
   const [replyMessage, setReplyMessage] = useState("");
 
   // ------------------- LOAD DATA -------------------
-  useEffect(() => {
-    if (currentUser?.isAdmin) {
-      fetchUsers();
-      fetchEvents();
-      fetchUsers();
-      fetchEvents();
-      fetchMessages();
-      fetchDashboard();
-    }
-  }, [currentUser]);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
       const snapshot = await getDocs(collection(db, "users"));
@@ -71,9 +61,9 @@ const AdminPanel = () => {
       console.error("Error fetching users:", err);
     }
     setLoading(false);
-  };
+  }, []);
 
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
       const snapshot = await getDocs(collection(db, "events"));
@@ -84,9 +74,9 @@ const AdminPanel = () => {
       console.error("Error fetching events:", err);
     }
     setLoading(false);
-  };
+  }, []);
 
-  const fetchMessages = async () => {
+  const fetchMessages = useCallback(async () => {
     try {
       const snapshot = await getDocs(collection(db, "contact_messages"));
       const msgs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -96,17 +86,30 @@ const AdminPanel = () => {
     } catch (err) {
       console.error("Error fetching messages:", err);
     }
-  };
+  }, []);
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = useCallback(async () => {
     if (!currentUser) return;
     try {
-      const snapshot = await getDocs(collection(db, "users", currentUser.uid, "dashboard"));
-      setDashboardEvents(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+      const snapshot = await getDocs(
+        collection(db, "users", currentUser.uid, "dashboard")
+      );
+      setDashboardEvents(
+        snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
+      );
     } catch (err) {
       console.error("Error fetching dashboard:", err);
     }
-  };
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (currentUser?.isAdmin) {
+      fetchUsers();
+      fetchEvents();
+      fetchMessages();
+      fetchDashboard();
+    }
+  }, [currentUser, fetchUsers, fetchEvents, fetchMessages, fetchDashboard]);
 
   // ------------------- IMAGE VIEWER FUNCTIONS -------------------
   const handleViewImage = (imageURL) => {

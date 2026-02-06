@@ -1,5 +1,5 @@
 // src/components/Home.js
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "./AuthContext";
 import { db } from "../firebase";
 import { collection, getDocs, query, where, doc, setDoc, deleteDoc } from "firebase/firestore";
@@ -58,58 +58,60 @@ const Home = () => {
   };
 
   // --- fetch events ---
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        setLoadingEvents(true);
-        const q = query(collection(db, "events"), where("status", "==", "approved"));
-        const snapshot = await getDocs(q);
-        let list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const fetchEvents = useCallback(async () => {
+    try {
+      setLoadingEvents(true);
+      const q = query(collection(db, "events"), where("status", "==", "approved"));
+      const snapshot = await getDocs(q);
+      let list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
 
-        // Add default eventType if missing
-        list = list.map((event, index) => {
-          let assignedType = event.eventType;
-          if (!assignedType) {
-            const types = ['expo', 'conference', 'workshop', 'forum', 'hackathon', 'meeting'];
-            assignedType = types[index % types.length];
-          }
-          return {
-            ...event,
-            eventType: assignedType
-          };
-        });
+      // Add default eventType if missing
+      list = list.map((event, index) => {
+        let assignedType = event.eventType;
+        if (!assignedType) {
+          const types = ['expo', 'conference', 'workshop', 'forum', 'hackathon', 'meeting'];
+          assignedType = types[index % types.length];
+        }
+        return {
+          ...event,
+          eventType: assignedType
+        };
+      });
 
-        const now = new Date();
-        list = list
-          .filter((e) => new Date(e.fullDate) >= now)
-          .sort((a, b) => new Date(a.fullDate) - new Date(b.fullDate));
+      const now = new Date();
+      list = list
+        .filter((e) => new Date(e.fullDate) >= now)
+        .sort((a, b) => new Date(a.fullDate) - new Date(b.fullDate));
 
-        setEvents(list);
-      } catch (err) {
-        console.error("fetchEvents error:", err);
-        alert("Error loading events: " + (err.message || err));
-      } finally {
-        setLoadingEvents(false);
-      }
-    };
-    fetchEvents();
+      setEvents(list);
+    } catch (err) {
+      console.error("fetchEvents error:", err);
+      alert("Error loading events: " + (err.message || err));
+    } finally {
+      setLoadingEvents(false);
+    }
   }, []);
 
-  // --- fetch dashboard ---
   useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
+
+  // --- fetch dashboard ---
+  const fetchDashboard = useCallback(async () => {
     if (!currentUser) return;
-    const fetchDashboard = async () => {
-      try {
-        const q = collection(db, "users", currentUser.uid, "dashboard");
-        const snapshot = await getDocs(q);
-        const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setDashboardEvents(list);
-      } catch (err) {
-        console.error("Error fetching dashboard events:", err);
-      }
-    };
-    fetchDashboard();
+    try {
+      const q = collection(db, "users", currentUser.uid, "dashboard");
+      const snapshot = await getDocs(q);
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setDashboardEvents(list);
+    } catch (err) {
+      console.error("Error fetching dashboard events:", err);
+    }
   }, [currentUser]);
+
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
 
   // --- countdown ---
   useEffect(() => {

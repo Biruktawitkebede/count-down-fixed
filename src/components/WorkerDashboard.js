@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { db } from "../firebase";
 import "./WorkerDashboard.css";
 import {
@@ -79,7 +79,7 @@ function WorkerDashboard() {
     setSelectedEvent(null);
   };
 
-  const loadSubmittedEvents = async () => {
+  const loadSubmittedEvents = useCallback(async () => {
     if (!currentUser) return;
     try {
       const q = query(
@@ -92,9 +92,9 @@ function WorkerDashboard() {
     } catch (err) {
       console.error("Error loading submitted events:", err);
     }
-  };
+  }, [currentUser]);
 
-  const loadDashboardEvents = async () => {
+  const loadDashboardEvents = useCallback(async () => {
     if (!currentUser) return;
     try {
       const snapshot = await getDocs(
@@ -105,15 +105,10 @@ function WorkerDashboard() {
     } catch (err) {
       console.error("Error loading dashboard events:", err);
     }
-  };
-
-  useEffect(() => {
-    loadSubmittedEvents();
-    loadDashboardEvents();
-    fetchReplies();
   }, [currentUser]);
 
-  const fetchReplies = async () => {
+
+  const fetchReplies = useCallback(async () => {
     if (!currentUser || !currentUser.email) {
       console.log("No current user or email for fetchReplies");
       return;
@@ -139,11 +134,17 @@ function WorkerDashboard() {
 
       console.log("Final replies list:", list);
       setReplies(list);
-      setUnreadCount(list.filter(r => !r.read).length);
+      setUnreadCount(list.filter((r) => !r.read).length);
     } catch (err) {
       console.error("Error fetching replies:", err);
     }
-  };
+  }, [currentUser]);
+
+  useEffect(() => {
+    loadSubmittedEvents();
+    loadDashboardEvents();
+    fetchReplies();
+  }, [loadSubmittedEvents, loadDashboardEvents, fetchReplies]);
 
   const markAsRead = async (replyId) => {
     try {
@@ -226,6 +227,19 @@ function WorkerDashboard() {
     } catch (err) {
       console.error(err);
       alert("Failed to add to dashboard: " + err.message);
+    }
+  };
+
+  const removeFromDashboard = async (id) => {
+    if (!currentUser) return;
+    if (window.confirm("Remove this event from your dashboard?")) {
+      try {
+        await deleteDoc(doc(db, "users", currentUser.uid, "dashboard", id));
+        loadDashboardEvents();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to remove: " + err.message);
+      }
     }
   };
 
@@ -436,8 +450,8 @@ function WorkerDashboard() {
                       </div>
 
                       <button
-                        onClick={() => deleteSubmittedEvent(event.id)}
-                        className="btn-remove-dashboard"
+                        onClick={() => removeFromDashboard(event.id)}
+                        className="btn-remove-red"
                       >
                         <Trash size={12} /> Remove
                       </button>
@@ -529,6 +543,13 @@ function WorkerDashboard() {
                               title="Add to Dashboard"
                             >
                               <Plus size={16} />
+                            </button>
+                            <button
+                              className="delete-btn-red"
+                              onClick={() => deleteSubmittedEvent(event.id)}
+                              title="Delete Submitted Event"
+                            >
+                              <Trash size={16} />
                             </button>
                           </div>
                         </td>

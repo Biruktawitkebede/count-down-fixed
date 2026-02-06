@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { db } from "../firebase";
 import "./ApprovalPanel.css";
 import {
@@ -72,34 +72,28 @@ function HeadApprovalPanel() {
   ];
 
   // ------------------ FETCH ------------------
-  const fetchPendingEvents = async () => {
+  const fetchPendingEvents = useCallback(async () => {
     const q = query(collection(db, "events"), where("status", "==", "pending_head"));
     const snapshot = await getDocs(q);
     setPendingEvents(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-  };
+  }, []);
 
-  const fetchSubmittedEvents = async () => {
+  const fetchSubmittedEvents = useCallback(async () => {
     if (!currentUser) return;
     const q = query(collection(db, "events"), where("proposedById", "==", currentUser.uid));
     const snapshot = await getDocs(q);
     setSubmittedEvents(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-  };
+  }, [currentUser]);
 
-  const fetchDashboardEvents = async () => {
+  const fetchDashboardEvents = useCallback(async () => {
     if (!currentUser) return;
     const snapshot = await getDocs(collection(db, "users", currentUser.uid, "dashboard"));
     setDashboardEvents(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
-  };
-
-  useEffect(() => {
-    fetchPendingEvents();
-    fetchSubmittedEvents();
-    fetchDashboardEvents();
-    fetchReplies();
   }, [currentUser]);
 
+
   // ------------------ FETCH REPLIES ------------------
-  const fetchReplies = async () => {
+  const fetchReplies = useCallback(async () => {
     if (!currentUser || !currentUser.email) return;
     try {
       const q = query(
@@ -116,7 +110,19 @@ function HeadApprovalPanel() {
     } catch (err) {
       console.error("Error fetching replies:", err);
     }
-  };
+  }, [currentUser]);
+
+  useEffect(() => {
+    fetchPendingEvents();
+    fetchSubmittedEvents();
+    fetchDashboardEvents();
+    fetchReplies();
+  }, [
+    fetchPendingEvents,
+    fetchSubmittedEvents,
+    fetchDashboardEvents,
+    fetchReplies,
+  ]);
 
   const markAsRead = async (replyId) => {
     try {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { db } from "../firebase";
 import { collection, getDocs, doc, deleteDoc, query, where, orderBy, updateDoc } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
@@ -27,7 +27,7 @@ function UserDashboard() {
   const [activeTab, setActiveTab] = useState("events"); // "events" or "messages"
 
   // ------------------ FETCH DASHBOARD EVENTS ------------------
-  const fetchDashboardEvents = async () => {
+  const fetchDashboardEvents = useCallback(async () => {
     if (!currentUser) return;
     try {
       const snapshot = await getDocs(collection(db, "users", currentUser.uid, "dashboard"));
@@ -35,12 +35,12 @@ function UserDashboard() {
     } catch (err) {
       console.error("Error fetching dashboard:", err);
     }
-  };
+  }, [currentUser]);
 
   useEffect(() => {
     fetchDashboardEvents();
     fetchReplies();
-  }, [currentUser]);
+  }, [fetchDashboardEvents, fetchReplies]);
 
   // ------------------ IMAGE VIEWER FUNCTIONS -------------------
   const handleViewImage = (imageURL) => {
@@ -52,7 +52,7 @@ function UserDashboard() {
   };
 
   // ------------------ FETCH REPLIES ------------------
-  const fetchReplies = async () => {
+  const fetchReplies = useCallback(async () => {
     if (!currentUser || !currentUser.email) return;
     try {
       const q = query(
@@ -69,7 +69,7 @@ function UserDashboard() {
     } catch (err) {
       console.error("Error fetching replies:", err);
     }
-  };
+  }, [currentUser]);
 
   const markAsRead = async (replyId) => {
     try {
